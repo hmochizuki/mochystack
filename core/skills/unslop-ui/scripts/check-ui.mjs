@@ -26,7 +26,7 @@ const FIELD =
 const HELPER_ELEMENT = /<(?:FormDescription|FormHelperText|HelperText|FieldDescription|Hint|small)\b/;
 const HELPER_PROP = /\b(?:helperText|description|hint|helpMessage|supplementaryMessage|caption)=/;
 const ERROR_CONTEXT = /error|invalid|destructive|danger|FormMessage/i;
-const CLASS_ATTR = /\bclass(?:Name)?=(["'`])[^"'`]*\1/g;
+const CLASS_ATTR_START = /(?<![\w-])(?::|v-bind:)?class(?:Name)?=/g;
 const SUCCESS_TOAST =
   /\$toast\b|(?<![\w$.])toast(?:\.(?:success|info|message|show))?\s*\(|\b(?:enqueueSnackbar|showToast|showSnackbar)\s*\(|\b(?:message|notification)\.(?:success|info)\s*\(/;
 const NOT_SUCCESS_TOAST =
@@ -170,6 +170,37 @@ function parse(path, text) {
   return { markup, lines, segments };
 }
 
+// 値の書き方（引用符、{cn(...)}、テンプレートリテラル、Vue の :class）によらず、クラスの属性を値ごと外す
+function withoutClassAttrs(code) {
+  let out = "";
+  let from = 0;
+  for (const match of code.matchAll(CLASS_ATTR_START)) {
+    if (match.index < from) continue;
+    out += code.slice(from, match.index);
+    let i = match.index + match[0].length;
+    const open = code[i];
+    if (open === "{") {
+      let depth = 0;
+      let quote = "";
+      for (; i < code.length; i++) {
+        const c = code[i];
+        if (quote) {
+          if (c === "\\") i++;
+          else if (c === quote) quote = "";
+        } else if (c === '"' || c === "'" || c === "`") quote = c;
+        else if (c === "{") depth++;
+        else if (c === "}" && --depth === 0) break;
+      }
+      i++;
+    } else if (open === '"' || open === "'" || open === "`") {
+      const end = code.indexOf(open, i + 1);
+      i = end === -1 ? code.length : end + 1;
+    }
+    from = i;
+  }
+  return out + code.slice(from);
+}
+
 function helperEveryField({ markup, lines }) {
   if (!markup) return [];
   let fields = 0;
@@ -180,7 +211,7 @@ function helperEveryField({ markup, lines }) {
       fields++;
       lastField = i;
     }
-    if (ERROR_CONTEXT.test(code.replace(CLASS_ATTR, ""))) return;
+    if (ERROR_CONTEXT.test(withoutClassAttrs(code))) return;
     const prop = HELPER_PROP.test(code) && i - lastField <= 6;
     if (HELPER_ELEMENT.test(code) || prop) helpers.push(i + 1);
   });

@@ -47,6 +47,10 @@ test("3つ以上の欄のすべてに補足文が付いたフォームだけを�
 
   const redNotes = [1, 2, 3].map((n) => `<Input />\n<small className="text-red-500 text-destructive">補足${n}</small>`).join("\n");
   assert.deepEqual(found("a.tsx", redNotes), ["2 copy-helper-every-field", "4 copy-helper-every-field", "6 copy-helper-every-field"]);
+  for (const attr of ['className={cn("text-destructive", error && "x")}', "className={`text-red-500 error`}", `:class="'text-destructive'"`]) {
+    const notes = [1, 2, 3].map((n) => `<Input />\n<small ${attr}>補足${n}</small>`).join("\n");
+    assert.deepEqual(found("a.tsx", notes), ["2 copy-helper-every-field", "4 copy-helper-every-field", "6 copy-helper-every-field"], attr);
+  }
 
   const oneHelper = `<Input />\n<FormDescription>補足</FormDescription>\n<Input />\n<Input />`;
   assert.deepEqual(found("a.tsx", oneHelper), []);
