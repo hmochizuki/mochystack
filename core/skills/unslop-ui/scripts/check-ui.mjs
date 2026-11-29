@@ -247,10 +247,12 @@ function scannable(path) {
   return MARKUP.has(ext) || (ext === ".json" && !CONFIG_JSON.test(basename(path)));
 }
 
+const skipped = (name) => name.startsWith(".") || SKIPPED_DIRS.has(name);
+
 function walk(path) {
   if (!statSync(path).isDirectory()) return scannable(path) ? [path] : [];
   return readdirSync(path)
-    .filter((name) => !name.startsWith(".") && !SKIPPED_DIRS.has(name))
+    .filter((name) => !skipped(name))
     .flatMap((name) => walk(join(path, name)));
 }
 
@@ -281,7 +283,7 @@ function changedLines(base, paths, cwd) {
   for (const row of git(["ls-files", "--others", "--exclude-standard", "--", ...specs], top).split("\n")) {
     if (row) changed.set(join(top, row), "all");
   }
-  return changed;
+  return new Map([...changed].filter(([path]) => !relative(top, path).split("/").slice(0, -1).some(skipped)));
 }
 
 export function main(args, cwd) {
