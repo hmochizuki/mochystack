@@ -310,3 +310,17 @@ test("--base の基点が無ければ終了コード2で終わる", () => {
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test("--base でも、生成物と依存のフォルダと隠しフォルダの中は見ない", () => {
+  const root = repo();
+  try {
+    for (const dir of ["dist", "node_modules/pkg", ".storybook"]) {
+      mkdirSync(join(root, dir), { recursive: true });
+      writeFileSync(join(root, dir, "x.tsx"), `<p>完了！</p>\n`);
+    }
+    const result = run(["--base", "HEAD"], root);
+    assert.deepEqual(result.stdout.match(/^\S+:\d+ {2}[a-z-]+/gm), ["a.tsx:2  copy-exclamation", "sub/b.tsx:1  copy-emoji"]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
