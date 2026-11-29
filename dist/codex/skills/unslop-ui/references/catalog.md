@@ -198,7 +198,7 @@
 - 例外: ブランドの色が紫であるとき。
 - 根拠: 【癖】Anthropic のブログと cookbook、The Fountain Institute、Krebs の計測（GIGAZINE の集計でグラデーション 28%）
 - 時期: 2024〜2025 年。2026 年のモデルは紫を避け、contrast-default-palette の 2026 年の既定に寄る。
-- 検出: check-ui.mjs
+- 検出: check-ui.mjs（CSS の `gradient()` だけ。クラス名からは拾わない）
 
 ### contrast-gradient-text
 
@@ -207,7 +207,7 @@
 - 直す: 【消す】文字は単色にする。強調は大きさと太さで付ける。
 - 根拠: 【癖】Krebs の計測、Impeccable
 - 時期: 2025〜2026 年
-- 検出: check-ui.mjs
+- 検出: check-ui.mjs（CSS の `background-clip: text` だけ。クラス名からは拾わない）
 
 ### contrast-sparkle
 
