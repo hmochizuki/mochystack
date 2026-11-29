@@ -26,7 +26,7 @@ const FIELD =
 const HELPER_ELEMENT = /<(?:FormDescription|FormHelperText|HelperText|FieldDescription|Hint|small)\b/;
 const HELPER_PROP = /\b(?:helperText|description|hint|helpMessage|supplementaryMessage|caption)=/;
 const ERROR_CONTEXT = /error|invalid|destructive|danger|FormMessage/i;
-const CLASS_ATTR_START = /(?<![\w-])(?::|v-bind:)?class(?:Name)?=/g;
+const CLASS_ATTR_START = /(?<![\w-])(?::|v-bind:)?class(?:Name)?\s*=\s*/g;
 const SUCCESS_TOAST =
   /\$toast\b|(?<![\w$.])toast(?:\.(?:success|info|message|show))?\s*\(|\b(?:enqueueSnackbar|showToast|showSnackbar)\s*\(|\b(?:message|notification)\.(?:success|info)\s*\(/;
 const NOT_SUCCESS_TOAST =
@@ -195,6 +195,8 @@ function withoutClassAttrs(code) {
     } else if (open === '"' || open === "'" || open === "`") {
       const end = code.indexOf(open, i + 1);
       i = end === -1 ? code.length : end + 1;
+    } else {
+      while (i < code.length && !/[\s>]/.test(code[i])) i++;
     }
     from = i;
   }
