@@ -1,6 +1,6 @@
 # 出典
 
-[catalog.md](catalog.md) の根拠に挙げた出典を並べる。どれも 2026-11-26 に開けることを確かめた。
+unslop-ui の [catalog.md](../../core/skills/unslop-ui/references/catalog.md) の根拠に挙げた出典を並べる。スキルを動かすのには要らず、ルールを見直すときに出典をたどるために置く。どれも 2026-11-26 に開けることを確かめた。
 
 ## 作者の指摘
 
