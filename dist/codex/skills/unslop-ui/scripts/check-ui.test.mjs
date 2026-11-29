@@ -73,6 +73,7 @@ test("きらめきのアイコンを拾い、import の行は拾わない", () =
   assert.deepEqual(found("a.vue", `<span class="material-symbols-outlined">auto_awesome</span>`), ["1 contrast-sparkle"]);
   assert.deepEqual(found("a.tsx", `<p>✨ 新機能</p>`), ["1 contrast-sparkle"]);
   assert.deepEqual(found("a.tsx", `import { Sparkles } from "lucide-react";`), []);
+  assert.deepEqual(found("a.tsx", `import sparkle from "./icon-sparkle.svg";\n<img src={sparkle} />`), []);
 });
 
 test("グラデーションの文字と紫系のグラデーションを別のルールで拾う", () => {
@@ -81,6 +82,7 @@ test("グラデーションの文字と紫系のグラデーションを別の�
   ]);
   assert.deepEqual(found("a.html", `<style>h1 { -webkit-background-clip: text; }</style>`), ["1 contrast-gradient-text"]);
   assert.deepEqual(found("a.tsx", `<div className="bg-gradient-to-br from-violet-600 to-sky-400">`), ["1 contrast-purple-gradient"]);
+  assert.deepEqual(found("a.tsx", `<div className="bg-gradient-to-r from-sky-400 via-fuchsia-500 to-sky-600">`), ["1 contrast-purple-gradient"]);
   assert.deepEqual(found("a.vue", `.hero { background: linear-gradient(90deg, #6366f1, #a855f7); }`), ["1 contrast-purple-gradient"]);
   assert.deepEqual(found("a.tsx", `<div className="bg-clip-padding bg-indigo-500">`), []);
 });
@@ -93,6 +95,11 @@ test("画面の文言の感嘆符を拾い、コードの ! は拾わない", ()
   assert.deepEqual(found("a.tsx", `if (a !== b) return user!.name;`), []);
   assert.deepEqual(found("a.tsx", `// 注意！\nconst a = 1;`), []);
   assert.deepEqual(found("a.tsx", `{/* <p>保存しました！</p> */}`), []);
+  assert.deepEqual(found("a.html", `<!-- <p>保存しました！</p> -->\n<p>保存しました！</p>`), ["2 copy-exclamation"]);
+  assert.deepEqual(found("a.tsx", `<p>詳しくは https://example.com を見てください！</p>`), ["1 copy-exclamation"]);
+  assert.deepEqual(found("a.tsx", `<p>保存しました！</p><p>送信しました！</p>`), ["1 copy-exclamation"]);
+  assert.deepEqual(found("a.tsx", `const labels = { "保存しました！": "saved" };`), []);
+  assert.deepEqual(found("ja.json", `{\n  "saved": "\\u4fdd\\u5b58\\u3057\\u307e\\u3057\\u305f\\uff01"\n}`), ["2 copy-exclamation"]);
 });
 
 test("呼びかけと挨拶を拾う", () => {
@@ -111,9 +118,11 @@ test("「こちら」のリンクを拾い、指示語の「こちらの」は�
 test("謝るエラーと、何が起きたかを書かないエラーを拾う", () => {
   assert.deepEqual(found("a.tsx", `<p>申し訳ございません。保存できませんでした。</p>`), ["1 copy-error-apology"]);
   assert.deepEqual(found("a.tsx", `<p>Oops, the upload failed</p>`), ["1 copy-error-apology"]);
+  assert.deepEqual(found("a.tsx", `<p>すみません、保存できませんでした</p>`), ["1 copy-error-apology"]);
   assert.deepEqual(found("a.tsx", `<p>保存できませんでした。通信を確認してください。</p>`), []);
   assert.deepEqual(found("a.tsx", `<p>エラーが発生しました</p>`), ["1 copy-error-vague"]);
   assert.deepEqual(found("a.tsx", `<p>Something went wrong</p>`), ["1 copy-error-vague"]);
+  assert.deepEqual(found("a.tsx", `<p>An error occurred</p>`), ["1 copy-error-vague"]);
   assert.deepEqual(found("a.tsx", `<p>ファイルの読み込みでエラーが発生しました。CSV の形式を確認してください。</p>`), []);
 });
 
@@ -130,6 +139,7 @@ test("回りくどい敬語と、空の状態の決まり文句を拾う", () =>
   assert.deepEqual(found("a.tsx", `<p>変更できます</p>`), []);
   assert.deepEqual(found("a.tsx", `<p>ここに予約が表示されます</p>`), ["1 copy-empty-filler"]);
   assert.deepEqual(found("a.tsx", `<p>検索結果がここに表示されます</p>`), ["1 copy-empty-filler"]);
+  assert.deepEqual(found("a.tsx", `<p>ここに履歴を表示します</p>`), ["1 copy-empty-filler"]);
   assert.deepEqual(found("a.tsx", `<p>予約はまだありません</p>`), []);
 });
 
@@ -234,6 +244,26 @@ test("引数がなければ使い方を出して終了コード2で終わる", (
   const result = run([], HERE);
   assert.equal(result.status, 2);
   assert.match(result.stderr, /使い方/);
+});
+
+test("知らないオプションには使い方を出して終了コード2で終わる", () => {
+  const result = run(["--bse", "main"], HERE);
+  assert.equal(result.status, 2);
+  assert.match(result.stderr, /使い方/);
+});
+
+test("フォルダを渡すと、生成物と依存のフォルダと隠しフォルダの中は見ない", () => {
+  const root = mkdtempSync(join(tmpdir(), "unslop-ui-"));
+  try {
+    for (const dir of [".", "dist", "node_modules/pkg", ".storybook"]) {
+      mkdirSync(join(root, dir), { recursive: true });
+      writeFileSync(join(root, dir, "x.tsx"), `<p>完了！</p>\n`);
+    }
+    const result = run(["."], root);
+    assert.deepEqual(result.stdout.match(/^\S+:\d+ {2}[a-z-]+/gm), ["x.tsx:1  copy-exclamation"]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });
 
 test("候補があっても終了コード0で終わり、1件を1行で出す", () => {
