@@ -25,7 +25,8 @@ const FIELD =
   /<(?:input(?![^>]*type=["'](?:hidden|submit|button|checkbox|radio|reset|image)["'])|textarea|select|Input|Textarea|TextArea|Select|TextField|TextInput|NumberInput|PasswordInput|DatePicker|Combobox|Autocomplete)\b/;
 const HELPER_ELEMENT = /<(?:FormDescription|FormHelperText|HelperText|FieldDescription|Hint|small)\b/;
 const HELPER_PROP = /\b(?:helperText|description|hint|helpMessage|supplementaryMessage|caption)=/;
-const ERROR_CONTEXT = /error|invalid|destructive|danger|FormMessage|text-red/i;
+const ERROR_CONTEXT = /error|invalid|destructive|danger|FormMessage/i;
+const CLASS_ATTR = /\bclass(?:Name)?=(["'`])[^"'`]*\1/g;
 const SUCCESS_TOAST =
   /\$toast\b|(?<![\w$.])toast(?:\.(?:success|info|message|show))?\s*\(|\b(?:enqueueSnackbar|showToast|showSnackbar)\s*\(|\b(?:message|notification)\.(?:success|info)\s*\(/;
 const NOT_SUCCESS_TOAST =
@@ -75,7 +76,7 @@ export const RULES = [
     segment: (s) => /ここに.{0,20}(?:表示され|表示します|並びます)/.test(s.text),
   }),
   rule("contrast-sparkle", "機能をきらめきのアイコンで示している", {
-    line: (code) => SPARKLE.test(code),
+    line: (code) => !/^\s*import\b/.test(code) && SPARKLE.test(code),
   }),
   rule("contrast-gradient-text", "文字にグラデーションをかけている", {
     line: (code) => /background-clip\s*:\s*text/.test(code),
@@ -179,7 +180,7 @@ function helperEveryField({ markup, lines }) {
       fields++;
       lastField = i;
     }
-    if (ERROR_CONTEXT.test(code)) return;
+    if (ERROR_CONTEXT.test(code.replace(CLASS_ATTR, ""))) return;
     const prop = HELPER_PROP.test(code) && i - lastField <= 6;
     if (HELPER_ELEMENT.test(code) || prop) helpers.push(i + 1);
   });

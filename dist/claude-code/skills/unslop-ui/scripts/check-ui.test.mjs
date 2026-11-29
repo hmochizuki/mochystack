@@ -45,6 +45,9 @@ test("3つ以上の欄のすべてに補足文が付いたフォームだけを�
   const byClass = [1, 2, 3].map((n) => `<input name="f${n}" />\n<p class="help text-sm text-gray-500">補足${n}</p>`).join("\n");
   assert.deepEqual(found("a.html", byClass), []);
 
+  const redNotes = [1, 2, 3].map((n) => `<Input />\n<small className="text-red-500 text-destructive">補足${n}</small>`).join("\n");
+  assert.deepEqual(found("a.tsx", redNotes), ["2 copy-helper-every-field", "4 copy-helper-every-field", "6 copy-helper-every-field"]);
+
   const oneHelper = `<Input />\n<FormDescription>補足</FormDescription>\n<Input />\n<Input />`;
   assert.deepEqual(found("a.tsx", oneHelper), []);
 
@@ -71,6 +74,9 @@ test("きらめきのアイコンを拾い、import の行は拾わない", () =
   assert.deepEqual(found("a.tsx", `import { Sparkles } from "lucide-react";`), []);
   assert.deepEqual(found("a.tsx", `import sparkle from "./icon-sparkle.svg";\n<img src={sparkle} />`), []);
   assert.deepEqual(found("a.tsx", `<span className="i-lucide-sparkles" />`), []);
+  assert.deepEqual(found("a.tsx", `import AutoAwesome from "@material-symbols/svg-400/outlined/auto_awesome.svg?react";\n<AutoAwesome />`), [
+    "2 contrast-sparkle",
+  ]);
 });
 
 test("CSS の文字のグラデーションと紫系のグラデーションを別のルールで拾い、クラス名からは推測しない", () => {
