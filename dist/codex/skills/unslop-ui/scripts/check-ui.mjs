@@ -18,16 +18,13 @@ const NON_TEXT_ATTRS =
 const PLACEHOLDER_INSTRUCTION =
   /してください|して下さい|Enter\s*(?:キー)?で|Shift|⌘|Ctrl\b|Cmd\b|クリック|タップ|押して|押すと|で改行|で送信|半角|全角|文字以内|文字以上|以内で|必須/;
 const EXCLAMATION = /！|[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}ー]!|(?:^|\s)[A-Za-z]+!(?![\w=])/u;
-const SPARKLE = /<(?:Sparkles?|SparklesIcon|IconSparkles|AutoAwesome(?:Icon)?)\b|✨|\bauto_awesome\b|[-_]sparkles?\b/;
-const PURPLE_GRADIENT =
-  /\b(?:from|via|to)-(?:purple|violet|indigo|fuchsia)-\d{2,3}\b|gradient\([^)]*(?:purple|violet|indigo|#(?:6366f1|4f46e5|8b5cf6|7c3aed|a855f7|9333ea|d946ef))/i;
+const SPARKLE = /<(?:Sparkles?|SparklesIcon|IconSparkles|AutoAwesome(?:Icon)?)\b|✨|\bauto_awesome\b/;
+const PURPLE_GRADIENT = /gradient\([^)]*(?:purple|violet|indigo|#(?:6366f1|4f46e5|8b5cf6|7c3aed|a855f7|9333ea|d946ef))/i;
 
 const FIELD =
   /<(?:input(?![^>]*type=["'](?:hidden|submit|button|checkbox|radio|reset|image)["'])|textarea|select|Input|Textarea|TextArea|Select|TextField|TextInput|NumberInput|PasswordInput|DatePicker|Combobox|Autocomplete)\b/;
-const HELPER_ELEMENT =
-  /<(?:FormDescription|FormHelperText|HelperText|FieldDescription|Hint|small)\b|class(?:Name)?=["'`][^"'`]*\b(?:help|hint|helper|form-text|description)\b/;
+const HELPER_ELEMENT = /<(?:FormDescription|FormHelperText|HelperText|FieldDescription|Hint|small)\b/;
 const HELPER_PROP = /\b(?:helperText|description|hint|helpMessage|supplementaryMessage|caption)=/;
-const MUTED_NOTE = /<(?:p|span|div)\b[^>]*class(?:Name)?=["'`][^"'`]*\btext-(?:xs|sm|muted|gray|slate|zinc|neutral|stone)\b/;
 const ERROR_CONTEXT = /error|invalid|destructive|danger|FormMessage|text-red/i;
 const SUCCESS_TOAST =
   /\$toast\b|(?<![\w$.])toast(?:\.(?:success|info|message|show))?\s*\(|\b(?:enqueueSnackbar|showToast|showSnackbar)\s*\(|\b(?:message|notification)\.(?:success|info)\s*\(/;
@@ -35,10 +32,9 @@ const NOT_SUCCESS_TOAST =
   /toast\.(?:error|warn|warning|dismiss|promise|loading)\b|error|warn|fail|失敗|できません|function\s+\w*[Tt]oast|(?:const|let|var)\s+\w*[Tt]oast\s*=/i;
 
 const HEADING_ATTR = /title|heading|label|legend|header/i;
-const HEADING_CODE = /<(?:h[1-6]|legend|label|th|caption|title)\b|(?:Title|Label)\b|class(?:Name)?=["'`][^"'`]*\b(?:title|heading)\b/;
+const HEADING_CODE = /<(?:h[1-6]|legend|label|th|caption|title)\b|(?:Title|Label)\b/;
 const DESCRIPTION_ATTR = /description|subtitle|lead|caption|hint|help|summary|note|body/i;
-const DESCRIPTION_CODE =
-  /<(?:p|small)\b|Description\b|class(?:Name)?=["'`][^"'`]*\b(?:description|subtitle|lead|caption|hint|help|text-xs|text-sm|text-muted[\w-]*)\b/;
+const DESCRIPTION_CODE = /<(?:p|small)\b|Description\b/;
 const HEADING_SUFFIX = /(?:一覧|リスト|管理|設定|画面|ページ|編集|追加|作成|詳細)$/;
 const FILLER = [
   "しています", "できます", "ください", "します", "ました", "でき", "され", "ます", "です", "する", "して",
@@ -79,10 +75,10 @@ export const RULES = [
     segment: (s) => /ここに.{0,20}(?:表示され|表示します|並びます)/.test(s.text),
   }),
   rule("contrast-sparkle", "機能をきらめきのアイコンで示している", {
-    line: (code) => !/^\s*import\b/.test(code) && SPARKLE.test(code),
+    line: (code) => SPARKLE.test(code),
   }),
   rule("contrast-gradient-text", "文字にグラデーションをかけている", {
-    line: (code) => /\bbg-clip-text\b|background-clip\s*:\s*text/.test(code),
+    line: (code) => /background-clip\s*:\s*text/.test(code),
   }),
   rule("contrast-purple-gradient", "紫系のグラデーションを使っている", { line: (code) => PURPLE_GRADIENT.test(code) }),
   rule("interact-toast-every-action", "操作のたびに成功の通知を出している", { file: toastEveryAction }),
@@ -185,8 +181,7 @@ function helperEveryField({ markup, lines }) {
     }
     if (ERROR_CONTEXT.test(code)) return;
     const prop = HELPER_PROP.test(code) && i - lastField <= 6;
-    const note = MUTED_NOTE.test(code) && i - lastField <= 4;
-    if (HELPER_ELEMENT.test(code) || prop || note) helpers.push(i + 1);
+    if (HELPER_ELEMENT.test(code) || prop) helpers.push(i + 1);
   });
   return fields >= 3 && helpers.length >= fields ? helpers : [];
 }

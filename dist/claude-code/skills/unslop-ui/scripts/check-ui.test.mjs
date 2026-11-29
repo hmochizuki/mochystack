@@ -42,12 +42,8 @@ test("3つ以上の欄のすべてに補足文が付いたフォームだけを�
   const mui = [1, 2, 3].map((n) => `<TextField label="項目${n}" helperText="項目${n}の補足" />`).join("\n");
   assert.deepEqual(found("a.tsx", mui), ["1 copy-helper-every-field", "2 copy-helper-every-field", "3 copy-helper-every-field"]);
 
-  const plain = [1, 2, 3].map((n) => `<input name="f${n}" />\n<p className="text-sm text-gray-500">補足${n}</p>`).join("\n");
-  assert.deepEqual(found("a.html", plain.replaceAll("className", "class")), [
-    "2 copy-helper-every-field",
-    "4 copy-helper-every-field",
-    "6 copy-helper-every-field",
-  ]);
+  const byClass = [1, 2, 3].map((n) => `<input name="f${n}" />\n<p class="help text-sm text-gray-500">補足${n}</p>`).join("\n");
+  assert.deepEqual(found("a.html", byClass), []);
 
   const oneHelper = `<Input />\n<FormDescription>補足</FormDescription>\n<Input />\n<Input />`;
   assert.deepEqual(found("a.tsx", oneHelper), []);
@@ -74,15 +70,13 @@ test("きらめきのアイコンを拾い、import の行は拾わない", () =
   assert.deepEqual(found("a.tsx", `<p>✨ 新機能</p>`), ["1 contrast-sparkle"]);
   assert.deepEqual(found("a.tsx", `import { Sparkles } from "lucide-react";`), []);
   assert.deepEqual(found("a.tsx", `import sparkle from "./icon-sparkle.svg";\n<img src={sparkle} />`), []);
+  assert.deepEqual(found("a.tsx", `<span className="i-lucide-sparkles" />`), []);
 });
 
-test("グラデーションの文字と紫系のグラデーションを別のルールで拾う", () => {
-  assert.deepEqual(found("a.tsx", `<h1 className="bg-clip-text text-transparent bg-gradient-to-r from-sky-500 to-blue-600">`), [
-    "1 contrast-gradient-text",
-  ]);
+test("CSS の文字のグラデーションと紫系のグラデーションを別のルールで拾い、クラス名からは推測しない", () => {
+  assert.deepEqual(found("a.tsx", `<h1 className="bg-clip-text text-transparent bg-gradient-to-r from-sky-500 to-blue-600">`), []);
   assert.deepEqual(found("a.html", `<style>h1 { -webkit-background-clip: text; }</style>`), ["1 contrast-gradient-text"]);
-  assert.deepEqual(found("a.tsx", `<div className="bg-gradient-to-br from-violet-600 to-sky-400">`), ["1 contrast-purple-gradient"]);
-  assert.deepEqual(found("a.tsx", `<div className="bg-gradient-to-r from-sky-400 via-fuchsia-500 to-sky-600">`), ["1 contrast-purple-gradient"]);
+  assert.deepEqual(found("a.tsx", `<div className="bg-gradient-to-br from-violet-600 to-sky-400">`), []);
   assert.deepEqual(found("a.vue", `.hero { background: linear-gradient(90deg, #6366f1, #a855f7); }`), ["1 contrast-purple-gradient"]);
   assert.deepEqual(found("a.tsx", `<div className="bg-clip-padding bg-indigo-500">`), []);
 });
@@ -154,6 +148,8 @@ test("見出しやラベルを言い直すだけの説明文を拾い、新し�
   assert.deepEqual(found("a.tsx", `<h2>請求書</h2>\n<p>毎月25日に締め、翌月10日に発行します。</p>`), []);
   assert.deepEqual(found("a.tsx", `<h2>メンバー</h2>\n<p>メンバーの権限を変更できます。</p>`), []);
   assert.deepEqual(found("a.tsx", `<label>パスワード</label>\n<input />\n<small>パスワードは8文字以上で入力してください。</small>`), []);
+  assert.deepEqual(found("a.html", `<h2>通知設定</h2>\n<div class="subtitle">通知の設定を変更できます。</div>`), []);
+  assert.deepEqual(found("a.html", `<div class="title">通知設定</div>\n<p>通知の設定を変更できます。</p>`), []);
 });
 
 test("操作のたびに出す成功の通知を、ファイルに2つ以上あるときだけ拾う", () => {
@@ -179,8 +175,6 @@ test("AI っぽい見本の画面から、決まった候補を拾う", () => {
     "11 interact-toast-every-action",
     "15 copy-are-you-sure",
     "17 interact-toast-every-action",
-    "23 contrast-gradient-text",
-    "23 contrast-purple-gradient",
     "26 copy-restates-heading",
     "29 contrast-sparkle",
     "41 copy-placeholder-instruction",
@@ -271,7 +265,7 @@ test("候補があっても終了コード0で終わり、1件を1行で出す",
   assert.equal(result.status, 0);
   assert.match(result.stdout, /^fixtures\/ja\.json:12 {2}copy-are-you-sure {2}/m);
   assert.match(result.stdout, /^fixtures\/room-booking\.vue:25 {2}contrast-gradient-text {2}/m);
-  assert.match(result.stdout, /5 ファイル、42 件の候補/);
+  assert.match(result.stdout, /5 ファイル、40 件の候補/);
 });
 
 function repo() {
